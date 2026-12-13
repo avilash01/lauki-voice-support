@@ -1,0 +1,27 @@
+# Local credentials and private overrides
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Local vector stores / model caches
+qdrant_db/
+.cache/
+hf_cache/
+
+# Editor and OS files
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+
+# Build artifacts
+dist/
+build/
+*.log
+

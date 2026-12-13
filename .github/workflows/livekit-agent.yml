@@ -1,0 +1,76 @@
+name: LiveKit agent
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Create the LiveKit agent or deploy a new version
+        required: true
+        type: choice
+        options:
+          - create
+          - deploy
+        default: create
+  push:
+    branches:
+      - main
+    paths:
+      - "agent.py"
+      - "voiceagent/**"
+      - "requirements.txt"
+      - "docs/**"
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: read
+
+concurrency:
+  group: livekit-agent-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  create-agent:
+    if: github.event_name == 'workflow_dispatch' && inputs.operation == 'create'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Create and deploy LiveKit agent
+        uses: livekit/deploy-action@v2.12.2
+        env:
+          LIVEKIT_URL: ${{ secrets.LIVEKIT_URL }}
+          LIVEKIT_API_KEY: ${{ secrets.LIVEKIT_API_KEY }}
+          LIVEKIT_API_SECRET: ${{ secrets.LIVEKIT_API_SECRET }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          OPERATION: create
+          WORKING_DIRECTORY: .
+      - name: Open a pull request with the generated LiveKit configuration
+        uses: peter-evans/create-pull-request@v7
+        with:
+          add-paths: livekit.toml
+          token: ${{ secrets.GITHUB_TOKEN }}
+          branch: livekit/agent-config-${{ github.run_id }}
+          title: Add LiveKit agent configuration
+          commit-message: Add LiveKit agent configuration
+          body: The LiveKit agent was created and this PR adds its generated project configuration.
+          base: main
+          delete-branch: true
+
+  deploy-agent:
+    if: (github.event_name == 'workflow_dispatch' && inputs.operation == 'deploy') || (github.event_name == 'push' && hashFiles('livekit.toml') != '')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy LiveKit Cloud agent
+        uses: livekit/deploy-action@v2.12.2
+        env:
+          LIVEKIT_URL: ${{ secrets.LIVEKIT_URL }}
+          LIVEKIT_API_KEY: ${{ secrets.LIVEKIT_API_KEY }}
+          LIVEKIT_API_SECRET: ${{ secrets.LIVEKIT_API_SECRET }}
+        with:
+          OPERATION: deploy
+          WORKING_DIRECTORY: .
+

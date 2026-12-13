@@ -1,0 +1,64 @@
+"""LiveKit-hosted Lauki customer support voice agent."""
+
+from __future__ import annotations
+
+import logging
+
+from dotenv import load_dotenv
+from livekit import agents
+from livekit.agents import Agent, AgentServer, AgentSession, RunContext, function_tool, inference
+from voiceagent.knowledge import search_documents
+
+load_dotenv()
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger("lauki-agent")
+
+
+class LaukiAssistant(Agent):
+    def __init__(self) -> None:
+        super().__init__(
+            instructions=(
+                "You are Lauki's friendly, concise mobile-network support assistant. "
+                "Help customers with Lauki plans, billing, and network coverage. "
+                "Use search_lauki_documents whenever an answer depends on a plan, price, "
+                "coverage area, or policy. Answer only from the retrieved Lauki documents "
+                "for those topics; if the documents do not contain the answer, say so and "
+                "offer to connect the customer with support. Never invent prices or coverage. "
+                "Speak naturally in short sentences. Do not claim you can access an account, "
+                "change a plan, or create a ticket. Ask one question at a time."
+            )
+        )
+
+    @function_tool()
+    async def search_lauki_documents(self, context: RunContext, query: str) -> str:
+        """Find verified details in the Lauki plan, billing, and network documents.
+
+        Args:
+            query: The plan, billing, coverage, or support detail the customer asked about.
+        """
+        return search_documents(query)
+
+
+server = AgentServer()
+
+
+@server.rtc_session(agent_name="lauki-support-agent")
+async def lauki_support(ctx: agents.JobContext) -> None:
+    session = AgentSession(
+        stt=inference.STT(model="deepgram/flux-general"),
+        llm=inference.LLM(model="google/gemma-4-31b-it"),
+        tts=inference.TTS(
+            model="fishaudio/s3-pro",
+            voice="fa4c9eb3dccc4806b382b40d61c6b10a",
+        ),
+        vad=inference.VAD(model="silero"),
+    )
+    await session.start(room=ctx.room, agent=LaukiAssistant())
+    await session.generate_reply(
+        instructions="Greet the customer warmly and ask how you can help with Lauki today."
+    )
+
+
+if __name__ == "__main__":
+    agents.cli.run_app(server)
+
