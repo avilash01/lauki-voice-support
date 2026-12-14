@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 
 from dotenv import load_dotenv
@@ -14,8 +15,33 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("lauki-agent")
 
 
+TOPIC_GUIDANCE = {
+    "plan": (
+        "The customer chose help finding a plan. Ask about their usual data use and priorities "
+        "before comparing options from the documents."
+    ),
+    "bill": (
+        "The customer chose help understanding a bill. Ask which charge or billing period "
+        "they want explained. Do not imply you can view their account."
+    ),
+    "coverage": (
+        "The customer chose help with coverage. Ask for their town or postcode and use only "
+        "coverage information supported by the documents. Do not claim to run a live coverage lookup."
+    ),
+    "other": "The customer chose general help. Ask what they would like help with.",
+}
+
+TOPIC_OPENINGS = {
+    "plan": "You selected help finding the right plan. Ask what they need from a mobile plan.",
+    "bill": "You selected help understanding a bill. Ask which charge or billing period they want to discuss.",
+    "coverage": "You selected help checking coverage. Ask which town or postcode they want to know about.",
+    "other": "You selected general help. Ask how you can help today.",
+}
+
+
 class LaukiAssistant(Agent):
-    def __init__(self) -> None:
+    def __init__(self, topic: str) -> None:
+        guidance = TOPIC_GUIDANCE.get(topic, TOPIC_GUIDANCE["other"])
         super().__init__(
             instructions=(
                 "You are Lauki's friendly, concise mobile-network support assistant. "
@@ -23,9 +49,11 @@ class LaukiAssistant(Agent):
                 "Use search_lauki_documents whenever an answer depends on a plan, price, "
                 "coverage area, or policy. Answer only from the retrieved Lauki documents "
                 "for those topics; if the documents do not contain the answer, say so and "
-                "offer to connect the customer with support. Never invent prices or coverage. "
-                "Speak naturally in short sentences. Do not claim you can access an account, "
-                "change a plan, or create a ticket. Ask one question at a time."
+                "explain that this demo cannot connect to a human support agent. "
+                "Never invent prices or coverage. Speak naturally in short sentences. "
+                "Do not claim you can access an account, change a plan, or create a ticket. "
+                "Ask one question at a time. "
+                + guidance
             )
         )
 
@@ -44,6 +72,14 @@ server = AgentServer()
 
 @server.rtc_session(agent_name="lauki-support-agent")
 async def lauki_support(ctx: agents.JobContext) -> None:
+    try:
+        job_metadata = json.loads(ctx.job.metadata or "{}")
+    except (TypeError, json.JSONDecodeError):
+        job_metadata = {}
+    topic = job_metadata.get("topic", "other")
+    if topic not in TOPIC_GUIDANCE:
+        topic = "other"
+
     session = AgentSession(
         stt=inference.STT(model="deepgram/flux-general"),
         llm=inference.LLM(model="google/gemma-4-31b-it"),
@@ -53,10 +89,8 @@ async def lauki_support(ctx: agents.JobContext) -> None:
         ),
         vad=inference.VAD(model="silero"),
     )
-    await session.start(room=ctx.room, agent=LaukiAssistant())
-    await session.generate_reply(
-        instructions="Greet the customer warmly and ask how you can help with Lauki today."
-    )
+    await session.start(room=ctx.room, agent=LaukiAssistant(topic))
+    await session.generate_reply(instructions=TOPIC_OPENINGS[topic])
 
 
 if __name__ == "__main__":
