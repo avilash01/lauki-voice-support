@@ -2,6 +2,12 @@
 
 A voice-first customer support experience for Lauki. Customers can speak with the assistant about the included plan, billing, and network coverage PDFs. The agent cites those documents internally and avoids inventing prices or coverage details.
 
+## Live demo
+
+- **Voice support:** [lauki-voice-agent.onrender.com](https://lauki-voice-agent.onrender.com/)
+- **Health check:** [/healthz](https://lauki-voice-agent.onrender.com/healthz)
+- **Repository:** [avilash01/lauki-voice-support](https://github.com/avilash01/lauki-voice-support) (private)
+
 ## What is included
 
 - A responsive support interface with microphone controls, connection state, elapsed call time, topic shortcuts, and live transcript notes.
@@ -62,7 +68,7 @@ In the private GitHub repository, open **Settings → Secrets and variables → 
 | LIVEKIT_API_KEY | LiveKit project API key |
 | LIVEKIT_API_SECRET | LiveKit project API secret |
 
-Then open **Actions → LiveKit agent → Run workflow**, select create, and run it. The workflow creates the hosted agent and opens a pull request with LiveKit's generated livekit.toml. Merge that pull request. Later, push changes to agent.py, voiceagent/, or docs/, or run the workflow manually with deploy.
+This repository is already connected to its LiveKit project. Its `livekit.toml` binds the project to the existing hosted agent. Push changes to `agent.py`, `voiceagent/`, `requirements.txt`, `Dockerfile`, `.dockerignore`, or `docs/` to deploy an updated agent automatically. You can also run **Actions → LiveKit agent → Run workflow** and choose **deploy** for a manual deployment. Choose **create** only when setting up a new LiveKit project and agent; a new project has its own `livekit.toml` and agent ID.
 
 ### 3. Create the Render service
 
