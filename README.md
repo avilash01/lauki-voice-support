@@ -10,7 +10,7 @@ A voice-first customer support experience for Lauki. Customers can speak with th
 
 ## What is included
 
-- A responsive support interface with microphone controls, connection state, elapsed call time, topic shortcuts, and live transcript notes.
+- A responsive support interface with microphone controls, connection state, elapsed call time, live transcript notes, and topic cards that remember the selected topic and personalize the next call.
 - A small FastAPI service that serves the interface and issues short-lived, room-scoped LiveKit tokens. The API secret stays on the server.
 - A LiveKit Agents worker that handles speech, tool use, and audio responses.
 - Lightweight local document retrieval over docs/*.pdf; no Qdrant or Hugging Face model download is needed.
