@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import time
@@ -32,6 +33,10 @@ app.mount("/assets", StaticFiles(directory=WEB_DIR), name="assets")
 
 class SessionRequest(BaseModel):
     name: str = Field(default="Guest", max_length=48)
+    topic: str = Field(default="other", max_length=16)
+
+
+TOPIC_IDS = {"plan", "bill", "coverage", "other"}
 
 
 @app.get("/", include_in_schema=False)
@@ -46,6 +51,7 @@ async def health() -> dict[str, str]:
 
 @app.post("/api/session")
 async def create_session(payload: SessionRequest, request: Request) -> dict[str, str]:
+    topic = payload.topic if payload.topic in TOPIC_IDS else "other"
     now = time.monotonic()
     client_ip = request.client.host if request.client else "unknown"
     window = request_times[client_ip]
@@ -80,7 +86,12 @@ async def create_session(payload: SessionRequest, request: Request) -> dict[str,
         )
         .with_room_config(
             api.RoomConfiguration(
-                agents=[api.RoomAgentDispatch(agent_name=AGENT_NAME)]
+                agents=[
+                api.RoomAgentDispatch(
+                    agent_name=AGENT_NAME,
+                    metadata=json.dumps({"topic": topic}),
+                )
+            ]
             )
         )
         .to_jwt()
