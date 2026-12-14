@@ -13,6 +13,7 @@
   let timer = null;
   let connectedAt = 0;
   let muted = false;
+  let connecting = false;
   let toastTimer = null;
   const transcriptNodes = new Map();
   const topicCards = Array.from(document.querySelectorAll(".topic-card"));
@@ -100,6 +101,7 @@
   }
 
   async function endConversation() {
+    connecting = false;
     clearInterval(timer);
     timer = null;
     if (room) {
@@ -131,6 +133,7 @@
       return;
     }
 
+    connecting = true;
     startButton.disabled = true;
     startButton.querySelector("span:nth-child(2)").textContent = "Connecting securely…";
     callLabel.textContent = "PREPARING YOUR CALL";
@@ -209,6 +212,7 @@
       updateDuration();
       timer = setInterval(updateDuration, 1000);
     } catch (error) {
+      connecting = false;
       console.error(error);
       if (room) {
         await room.disconnect().catch(() => {});
@@ -239,8 +243,8 @@
 
   topicCards.forEach((button) => {
     button.addEventListener("click", () => {
-      if (room) {
-        notify("End the current call before changing topics.");
+      if (room || connecting) {
+        notify(connecting ? "Wait for the call to connect before changing topics." : "End the current call before changing topics.");
         return;
       }
       selectTopic(button);
