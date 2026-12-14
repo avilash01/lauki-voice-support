@@ -60,11 +60,12 @@ jobs:
           delete-branch: true
 
   deploy-agent:
-    if: (github.event_name == 'workflow_dispatch' && inputs.operation == 'deploy') || (github.event_name == 'push' && hashFiles('livekit.toml') != '')
+    if: (github.event_name == 'workflow_dispatch' && inputs.operation == 'deploy') || github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Deploy LiveKit Cloud agent
+        if: github.event_name == 'workflow_dispatch' || hashFiles('livekit.toml') != ''
         uses: livekit/deploy-action@v2.12.2
         env:
           LIVEKIT_URL: ${{ secrets.LIVEKIT_URL }}
@@ -73,4 +74,7 @@ jobs:
         with:
           OPERATION: deploy
           WORKING_DIRECTORY: .
+      - name: Skip deploy until LiveKit configuration exists
+        if: github.event_name == 'push' && hashFiles('livekit.toml') == ''
+        run: echo "LiveKit deployment skipped because livekit.toml has not been generated yet."
 
