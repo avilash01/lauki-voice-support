@@ -18,6 +18,7 @@ on:
       - "agent.py"
       - "voiceagent/**"
       - "requirements.txt"
+      - "livekit.toml"
       - "docs/**"
 
 permissions:
