@@ -32,10 +32,10 @@ TOPIC_GUIDANCE = {
 }
 
 TOPIC_OPENINGS = {
-    "plan": "You selected help finding the right plan. Ask what they need from a mobile plan.",
-    "bill": "You selected help understanding a bill. Ask which charge or billing period they want to discuss.",
-    "coverage": "You selected help checking coverage. Ask which town or postcode they want to know about.",
-    "other": "You selected general help. Ask how you can help today.",
+    "plan": "Greet the customer and say you can help find a suitable plan. Ask how much data they usually need.",
+    "bill": "Greet the customer and say you can help explain their bill. Ask which charge or billing period they want to discuss.",
+    "coverage": "Greet the customer and say you can help with coverage information. Ask which town or postcode they want to know about.",
+    "other": "Greet the customer warmly and ask how you can help today.",
 }
 
 
