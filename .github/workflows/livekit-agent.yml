@@ -18,6 +18,8 @@ on:
       - "agent.py"
       - "voiceagent/**"
       - "requirements.txt"
+      - "Dockerfile"
+      - ".dockerignore"
       - "livekit.toml"
       - "docs/**"
 
