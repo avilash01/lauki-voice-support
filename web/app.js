@@ -15,6 +15,8 @@
   let muted = false;
   let toastTimer = null;
   const transcriptNodes = new Map();
+  const topicCards = Array.from(document.querySelectorAll(".topic-card"));
+  let selectedTopic = null;
 
   $("#year").textContent = new Date().getFullYear();
 
@@ -29,6 +31,35 @@
     callLabel.textContent = label;
     callTitle.textContent = title;
     callHint.textContent = hint;
+  }
+
+  function topicName(button) {
+    return button.querySelector("strong").textContent.trim();
+  }
+
+  function selectTopic(button, persist = true) {
+    selectedTopic = button.dataset.topic || "other";
+    topicCards.forEach((card) => {
+      const selected = card === button;
+      card.classList.toggle("selected", selected);
+      card.setAttribute("aria-pressed", String(selected));
+    });
+    if (persist) {
+      try {
+        localStorage.setItem("lauki-support-topic", selectedTopic);
+      } catch (error) {
+        console.debug("Topic preference could not be saved", error);
+      }
+    }
+    callHint.textContent = "Ready to help you with " + topicName(button).toLowerCase() + ". Start a conversation and tell me more.";
+  }
+
+  try {
+    const savedTopic = localStorage.getItem("lauki-support-topic");
+    const savedCard = topicCards.find((card) => card.dataset.topic === savedTopic);
+    if (savedCard) selectTopic(savedCard, false);
+  } catch (error) {
+    console.debug("Saved topic could not be restored", error);
   }
 
   function updateDuration() {
@@ -85,7 +116,9 @@
     startButton.disabled = false;
     startButton.querySelector("span:nth-child(2)").textContent = "Start a conversation";
     durationLabel.textContent = "00:00";
-    setCallStatus("READY WHEN YOU ARE", "Hi there. What can we help you with today?", "Tap the button below and tell us what you need.");
+    setCallStatus("READY WHEN YOU ARE", "Hi there. What can we help you with today.", selectedTopic
+      ? "Your selected topic is " + topicName(topicCards.find((card) => card.dataset.topic === selectedTopic)) + ". Start a conversation when you are ready."
+      : "Tap the button below and tell us what you need.");
     muted = false;
     muteButton.innerHTML = '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"></rect><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3m-3 0h6"></path></svg><span>Mute</span>';
     resetTranscript();
@@ -108,7 +141,10 @@
       const response = await fetch("/api/session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: $("#guest-name").value.trim() || "Guest" }),
+        body: JSON.stringify({
+          name: $("#guest-name").value.trim() || "Guest",
+          topic: selectedTopic || "other",
+        }),
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.detail || "We couldn't start your call right now.");
@@ -201,14 +237,14 @@
     }
   });
 
-  document.querySelectorAll(".topic-card").forEach((button) => {
+  topicCards.forEach((button) => {
     button.addEventListener("click", () => {
-      document.querySelectorAll(".topic-card").forEach((card) => card.classList.remove("selected"));
-      button.classList.add("selected");
-      const topic = button.querySelector("strong").textContent.toLowerCase();
-      callHint.textContent = "Ready to help you " + topic + ". Start a conversation and tell us more.";
-      if (!room) startButton.focus();
-      else notify("Go ahead and tell Lauki about: " + topic + ".");
+      if (room) {
+        notify("End the current call before changing topics.");
+        return;
+      }
+      selectTopic(button);
+      startButton.focus();
     });
   });
 
