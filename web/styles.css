@@ -89,7 +89,7 @@ h3{font:700 14px var(--display);letter-spacing:-.25px;margin:6px 0 0}
 .rail-count{color:#a4aba2;font-size:9px;letter-spacing:.7px;padding-bottom:2px}
 .topic-list{display:grid;gap:8px}
 .topic-card{height:67px;width:100%;border:1px solid #e8ebe5;border-radius:10px;background:#fff;display:flex;align-items:center;text-align:left;padding:0 13px;gap:11px;color:var(--ink);transition:transform .16s,border-color .16s,box-shadow .16s}
-.topic-card:hover,.topic-card.selected{transform:translateY(-1px);border-color:#b8cfb4;box-shadow:0 5px 14px rgba(42,80,48,.06)}
+.topic-card:hover,.topic-card.selected,.topic-card[aria-pressed="true"]{transform:translateY(-1px);border-color:#b8cfb4;box-shadow:0 5px 14px rgba(42,80,48,.06)}
 .topic-icon{width:35px;height:35px;border-radius:9px;display:grid;place-items:center;font-size:17px;flex:none}
 .plan-icon{background:#edf4e7;color:#78944e}.bill-icon{background:#f7f0e5;color:#b38647}.coverage-icon{background:#e9f3f1;color:#5e9786}.more-icon{background:#f1edf5;color:#8b7ba3}
 .topic-card>span:nth-child(2){display:grid;gap:5px}
